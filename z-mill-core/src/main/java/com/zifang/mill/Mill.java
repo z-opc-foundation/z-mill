@@ -5,6 +5,7 @@ import com.zifang.mill.ocr.NoopMillOcr;
 import com.zifang.mill.ocr.OcrEnricher;
 import com.zifang.util.doc.DocDocument;
 import com.zifang.util.doc.DocFormat;
+import com.zifang.util.doc.DocReader;
 import com.zifang.util.doc.DocReaders;
 
 import java.io.IOException;
@@ -45,10 +46,16 @@ public final class Mill {
     }
 
     public MillOutput grind(byte[] data, String name) throws IOException {
-        DocFormat format = readers.detect(data);
-        DocDocument document = readers.read(data);
-        enricher.enrich(format, document);
-        return new MillOutput(name, format, document);
+        // 只嗅探一遍：命中的读取器直接读，避免 detect + read 各跑一轮 supports。
+        for (DocReader reader : readers.getReaders()) {
+            if (reader.supports(data)) {
+                DocDocument document = reader.read(data);
+                enricher.enrich(reader.format(), document);
+                return new MillOutput(name, reader.format(), document);
+            }
+        }
+        throw new com.zifang.util.doc.DocParseException(
+                "no reader supports this data (" + (data == null ? 0 : data.length) + " bytes)");
     }
 
     public MillOutput grind(Path file) throws IOException {

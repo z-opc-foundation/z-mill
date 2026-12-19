@@ -27,12 +27,14 @@ MillOutput out = mill.grind(Path.of("报告.docx"));
 out.markdown();                               // Markdown
 out.json();                                   // 结构化 JSON（blocks 按类型分发）
 out.plainText();                              // 纯文本
-out.html();                                   // HTML
+out.html();                                   // 自研单文件 HTML 阅读器（目录大纲/表格/工作簿/幻灯片/图片灯箱）
+out.outline();                                // 标题目录树（blockIndex 供前端锚点定位）
+out.outlineJson();                            // 目录树 JSON
 
 // RAG 粒度：标题驱动的分块，保留标题路径，超限在块边界续切
 List<MillChunker.Chunk> chunks = MillChunker.chunk(out.document(), 1200);
 
-// 批量：目录进、成品出，逐文件隔离失败
+// 批量：目录进、成品出，逐文件隔离失败（有界并行，台账顺序恒定）
 MillBatch.Report report = MillBatch.grindAll(mill,
         Path.of("资料库"), Path.of("成品"), List.of(MillView.MARKDOWN, MillView.JSON));
 ```
@@ -68,30 +70,31 @@ java -jar z-mill-web/target/z-mill-web.jar --ocr-base-url http://<llm-gateway �
 
 拖拽（或点击、`Ctrl/⌘+V` 粘贴）上传，多文件批量；**URL 栏粘贴 http/https 地址直接抓取整页磨制**
 （15s 超时、单页 10MB 上限、仅 http/https）。成品清单逐件给状态徽章（格式 / 不支持 / 失败），
-查看器六个 tab：**预览**（内置安全 Markdown 渲染：表格、列表、引用、代码块；先转义再转换，
-防 XSS；**内嵌图片按 base64 真实显示** + 画廊缩略图点击下载）、Markdown 源码、JSON（已美化）、
-纯文本、HTML 源码、**分块**（标题路径面包屑的 RAG 资料粒度卡片）。一键复制、逐形态下载、
+查看器 tab：**原文**（自带目录大纲侧栏 + 安全块渲染 + 字号缩放）、Markdown（阅读/源码双模）、
+JSON（已美化）、纯文本、HTML（预览/源码）、**分块**（标题路径面包屑的 RAG 资料粒度卡片）、
+图片墙、ZIP 打包、在线编辑。一键复制、逐形态下载、
 **打包下载 .zip**（每文件一个目录：四形态成品 + images/ 原图 + manifest.txt 台账）、
 `↑`/`↓` 键盘切文件。
 
 `POST /api/grind`（multipart，单请求上限 64MB，响应含 `images[]` base64 数组：单张 8MB /
-50 张 / 总量 30MB 预算，超出标记截断）、`POST /api/grind-url`（JSON `{"url":...}`）、
+50 张 / 总量 30MB 预算，超出标记截断；`outline[]` 标题目录树；`outputs.html` 为自研单文件阅读器）、
+`POST /api/grind-url`（JSON `{"url":...}`）、
 `POST /api/grind-zip`（与 grind 同参，回 application/zip）可供脚本直接调用，`GET /` 出单页。
 
 ## 模块
 
 | 模块 | 内容 |
 |---|---|
-| `z-mill-core` | `Mill` 门面（嗅探→读取→渲染）、`MillOutput`（四形态按需计算）、`MillJson`（零依赖 JSON 发射器，RFC 8259 转义）、`MillChunker`（标题路径分块）、`MillBatch`（批量台账：ok/unsupported/failed 逐文件隔离） |
+| `z-mill-core` | `Mill` 门面（单遍嗅探即读）、`MillOutput`（四形态按需计算 + 大纲）、`MillJson`（零依赖 JSON 发射器，RFC 8259 转义）、`MillHtml`（自研单文件 HTML 阅读器，内联样式与脚本、目录大纲、XSS 安全）、`MillOutline`（标题层级树 + blockIndex 锚点）、`MillChunker`（标题路径分块）、`MillBatch`（有界并行批量台账：ok/unsupported/failed 逐文件隔离） |
 | `z-mill-cli` | 命令行入口 `com.zifang.mill.cli.Main`；shade 出可执行胖 jar `target/z-mill.jar`（`ServicesResourceTransformer` 合并 14 个读取器的 SPI 注册表） |
 | `z-mill-web` | 网页磨坊：JDK 内置 HttpServer + 内嵌单页前端（零前端依赖、无 CDN）；手写 multipart 解析；同样 shade 出 `target/z-mill-web.jar` |
 
 解析本体不在本仓：`Mill` 是 z-util-doc 家族（13 件零依赖读取器，`com.zifang.util.doc.DocReader` SPI）之上的研磨层。格式识别、二进制解析、样式还原能力清单见 [z-util-doc](https://github.com/z-opc-foundation/z-util)。
 
-## 能力边界（v0.1.0）
+## 能力边界（v0.2.0）
 
-- 不做 OCR / 版面检测 / 公式识别（深度模型范畴，路线图留外部模型适配器）。
-- 图片提取为字节块（json 给字节数、markdown 给引用），不解析图片内容。
+- 不做版面检测 / 公式识别（深度模型范畴）；扫描件 OCR 通过 z-llm-gateway 视觉模型适配器接入。
+- 图片提取为字节块（json 给字节数、markdown 给引用、HTML 阅读器内嵌 data URI），不解析图片内容。
 - 加密文档不支持（随 z-util-doc 家族口径）。
 
 ## 构建

@@ -99,6 +99,23 @@ class MillWebEndToEndTest {
         assertTrue(response.contains("你好磨坊"), response);
         assertTrue(response.contains("\"status\":\"unsupported\""), response);
         assertTrue(response.contains("\"chunks\":1"), response);
+        // 每次研磨都带回标题大纲（无标题为空数组）与自研 HTML 阅读器成品
+        assertTrue(response.contains("\"outline\":["), response);
+        assertTrue(response.contains("id=\\\"doc-data\\\""), response);
+    }
+
+    @Test
+    void grindResponseCarriesOutlineForHeadings() throws IOException {
+        String boundary = "OutlineBoundary";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.writeBytes(partBody(boundary, "files", "report.html",
+                ("<html><body><h1>总览</h1><h2>背景</h2><p>正文</p></body></html>")
+                        .getBytes(StandardCharsets.UTF_8)));
+        out.writeBytes(terminal(boundary));
+        String response = post("/api/grind", out.toByteArray(),
+                "multipart/form-data; boundary=" + boundary);
+        assertTrue(response.startsWith("200|"), response);
+        assertTrue(response.contains("\"outline\":[{\"level\":1,\"text\":\"总览\""), response);
     }
 
     @Test

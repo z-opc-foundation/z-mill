@@ -18,7 +18,7 @@
     </modules>
 
     <properties>
-        <revision>0.1.0</revision>
+        <revision>0.2.0</revision>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <!-- 与 z-util 对齐：JDK 17（record / sealed / switch 表达式都靠它）。 -->

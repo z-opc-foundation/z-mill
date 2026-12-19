@@ -276,6 +276,7 @@ public final class MillServer {
                         .append(MillJson.escape(view.render(output)));
             }
             sb.append('}');
+            sb.append(",\"outline\":").append(output.outlineJson());
             appendImages(sb, output);
             if (chunks != null) {
                 sb.append(",\"chunks\":[");
