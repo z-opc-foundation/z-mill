@@ -10,3 +10,4 @@ target/
 
 _log/
 .flattened-pom.xml
+/.cache/

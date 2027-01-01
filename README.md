@@ -114,6 +114,8 @@ mvn install
   - [`00-overview.md`](_doc/001_arch/00-overview.md) — 总体设计（架构切分、依赖方向与已知边界）
 
 <!-- z-opc-foundation-sibling-registry:v1 -->
+- [`_doc/003_script/`](_doc/003_script/) — 脚本与工具
+
 ## 🔗 兄弟仓全景（z-opc-foundation 组织）
 
 本仓隶属于 [z-opc-foundation](https://github.com/orgs/z-opc-foundation/repositories) 组织——一人公司基座的全部自研件（现存 93 仓，含私有仓；口径 2026-12-30 实读 lead 兄弟仓清单）。
